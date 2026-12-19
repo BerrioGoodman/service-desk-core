@@ -25,6 +25,17 @@ jobs:
       run:
         working-directory: api
 
+    # Contenedor auxiliar que vive mientras dura el job: las pruebas de contrato del
+    # repositorio corren contra DynamoDB Local real, no solo contra el adaptador en memoria.
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2
+        ports:
+          - 8000:8000
+
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
+
     steps:
       - name: Descargar el código
         uses: actions/checkout@v7
@@ -45,5 +56,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Pruebas
+      - name: Esperar a que DynamoDB Local responda
+        run: |
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:8000 && exit 0
+            sleep 1
+          done
+          echo "DynamoDB Local no respondió en 30 segundos" && exit 1
+
+      - name: Pruebas (incluye contrato contra DynamoDB Local)
         run: npm test
