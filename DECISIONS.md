@@ -50,6 +50,16 @@ El proceso es una **tabla de datos en código** (`workflow-definition.ts`): esta
 - **Descartado: 403 para solicitudes ajenas.** Confirmaría que el id existe.
 - **Descartado: filial en la URL o en un header libre** (`/tenants/{id}/requests`): cualquiera la cambia; habría que validarla contra la identidad en cada ruta.
 
+## Infraestructura en AWS (CDK, validada sin desplegar)
+
+`CloudFront → S3` para la web y `CloudFront → /api/* → API Gateway (HTTP API) → Lambda → DynamoDB`. Un solo origen para el navegador, sin CORS, igual que con Nginx en Docker.
+
+- **La Lambda ejecuta la misma app Express** (`serverless-http`): las rutas, la autenticación y la traducción de errores ya están probadas por HTTP; el adaptador Lambda solo traduce eventos.
+- **Mínimo privilegio**: la Lambda solo puede `GetItem`, `PutItem` y `Query` sobre su tabla; no puede hacer `Scan` ni borrar.
+- **Datos protegidos**: tabla con cifrado, recuperación a un punto en el tiempo, protección contra borrado y `RETAIN`. El bucket de la web es privado (Origin Access Control) y solo acepta HTTPS.
+- **Una prueba compara la tabla de CDK con la definición que usa la API**: las llaves no pueden desincronizarse.
+- **Descartado: páginas de error de CloudFront para las rutas de Angular.** Se aplican a toda la distribución y convertirían en `index.html` los 404 de la API; una CloudFront Function reescribe solo las rutas sin extensión.
+
 ## Configuración y secretos
 
 La solución no maneja secretos; se separa la configuración (endpoint, tabla, puerto) de las credenciales.
