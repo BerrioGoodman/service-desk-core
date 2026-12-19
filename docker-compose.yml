@@ -1,16 +1,62 @@
+# Todo el sistema con un comando:  docker compose up --build
+# Luego abre http://localhost:4200
+# (si el puerto está ocupado, elige otro: en PowerShell $env:WEB_PORT=4300 antes del comando)
+#
+# Orden de arranque (cada paso espera al anterior):
+#   dynamodb (sano) → seed (terminó bien) → api (sana) → web
+#
+# Las variables van aquí y no en un .env porque no son secretos: son la configuración
+# del entorno local. En AWS las define el stack de infraestructura.
+
 services:
-  # DynamoDB Local: emulador oficial de AWS. Guarda los datos en un volumen para que
-  # los datos de prueba (50.000 solicitudes) sobrevivan a un reinicio del contenedor.
+  # Emulador oficial de DynamoDB. En memoria: es ~15 veces más rápido que en disco
+  # (50.000 solicitudes en ~20 s en lugar de ~4 min) y cada arranque empieza limpio.
   dynamodb:
     image: amazon/dynamodb-local:3.3.2
-    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
-    # La imagen corre con un usuario sin permisos sobre volúmenes nuevos; root evita el error
-    # "unable to open database file". Aceptable solo porque es un emulador local.
-    user: root
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-inMemory"]
     ports:
       - "8000:8000"
-    volumes:
-      - dynamodb-data:/home/dynamodblocal/data
+    healthcheck:
+      # Responde 400 a un GET vacío: basta con que conteste para saber que está arriba.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8000 || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
-volumes:
-  dynamodb-data:
+  # Crea la tabla y carga los datos de prueba; termina al acabar. Los datos son
+  # deterministas: los mismos ids en cada arranque.
+  seed:
+    build: ./api
+    image: service-desk-api:local
+    command: ["node", "dist/scripts/seed.js"]
+    environment:
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      TABLE_NAME: service-requests
+      AWS_REGION: us-east-1
+    depends_on:
+      dynamodb:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./api
+    image: service-desk-api:local
+    environment:
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      TABLE_NAME: service-requests
+      AWS_REGION: us-east-1
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  web:
+    build: ./web
+    image: service-desk-web:local
+    ports:
+      - "${WEB_PORT:-4200}:8080"
+    depends_on:
+      api:
+        condition: service_healthy

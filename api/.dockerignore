@@ -1,0 +1,8 @@
+# Solo entra a la imagen lo que el Dockerfile copia; esto además evita enviar
+# archivos pesados o sensibles al contexto de build.
+node_modules
+dist
+coverage
+.env
+.env.*
+*.log
