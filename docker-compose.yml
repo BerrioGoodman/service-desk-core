@@ -1,0 +1,16 @@
+services:
+  # DynamoDB Local: emulador oficial de AWS. Guarda los datos en un volumen para que
+  # los datos de prueba (50.000 solicitudes) sobrevivan a un reinicio del contenedor.
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    # La imagen corre con un usuario sin permisos sobre volúmenes nuevos; root evita el error
+    # "unable to open database file". Aceptable solo porque es un emulador local.
+    user: root
+    ports:
+      - "8000:8000"
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+
+volumes:
+  dynamodb-data:
