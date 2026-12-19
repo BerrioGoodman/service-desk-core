@@ -1,13 +1,10 @@
 /**
- * Composition root: el único lugar que conoce las implementaciones concretas y las conecta.
- * Aquí se decide que el repositorio es DynamoDB, que los ids son ULID y que la entrada es HTTP.
- * Cambiar cualquiera de esas piezas es cambiar este archivo, no el núcleo.
+ * Punto de entrada como servidor HTTP (local y Docker). Las piezas concretas se arman en
+ * composition.ts; aquí solo se lee la configuración, se escucha el puerto y se apaga en orden.
+ * En AWS el punto de entrada es lambda.ts, con la misma composición.
  */
-import { monotonicFactory } from 'ulid';
 import { createApp } from './adapters/in/http/app.js';
-import { createDocumentClient } from './adapters/out/dynamodb/client.js';
-import { DynamoRequestRepository } from './adapters/out/dynamodb/dynamo-request-repository.js';
-import { createUseCases } from './application/use-cases.js';
+import { composeApplication } from './composition.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 
 function readConfigOrExit(): Config {
@@ -23,13 +20,7 @@ function readConfigOrExit(): Config {
 }
 
 const config = readConfigOrExit();
-const db = createDocumentClient({ region: config.region, endpoint: config.dynamoEndpoint });
-
-const useCases = createUseCases({
-  repository: new DynamoRequestRepository(db, config.tableName),
-  newId: monotonicFactory(),
-  now: () => new Date(),
-});
+const { db, useCases } = composeApplication(config);
 
 const server = createApp(useCases).listen(config.port, () => {
   const target = config.dynamoEndpoint ?? 'AWS';

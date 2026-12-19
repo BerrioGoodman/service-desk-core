@@ -23,6 +23,19 @@ DynamoDB corre en memoria: cada arranque empieza con los mismos datos de prueba.
 
 Si el puerto 4200 está ocupado, elige otro con la variable `WEB_PORT`, por ejemplo `WEB_PORT=4300 docker compose up --build` (en PowerShell: `$env:WEB_PORT=4300` antes del comando).
 
+## Validar la infraestructura (sin desplegar)
+
+El stack de AWS CDK (`infra/`) se valida sin credenciales de AWS. El comando genera la plantilla de CloudFormation y empaqueta la Lambda:
+
+```bash
+npm ci --prefix api
+npm ci --prefix web && npm run build --prefix web
+cd infra
+npm ci
+npm test        # pruebas sobre la plantilla
+npm run synth   # cdk synth: plantilla en infra/cdk.out
+```
+
 ## Estructura
 
 | Carpeta | Contenido |
