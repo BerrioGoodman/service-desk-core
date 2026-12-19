@@ -31,7 +31,20 @@ const useCases = createUseCases({
   now: () => new Date(),
 });
 
-createApp(useCases).listen(config.port, () => {
+const server = createApp(useCases).listen(config.port, () => {
   const target = config.dynamoEndpoint ?? 'AWS';
   console.log(`API escuchando en http://localhost:${config.port} (tabla "${config.tableName}", ${target})`);
 });
+
+// Apagado ordenado: Docker envía SIGTERM al detener el contenedor. Se dejan de aceptar
+// conexiones, se terminan las peticiones en curso y se cierra el cliente de DynamoDB.
+// Sin esto, Node (proceso 1 del contenedor) ignora la señal y Docker lo mata a los 10 s.
+function shutdown(signal: string): void {
+  console.log(`${signal} recibido, cerrando la API…`);
+  server.close(() => {
+    db.destroy();
+    process.exit(0);
+  });
+}
+process.once('SIGTERM', shutdown);
+process.once('SIGINT', shutdown);
