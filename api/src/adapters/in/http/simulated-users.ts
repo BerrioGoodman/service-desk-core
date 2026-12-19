@@ -1,5 +1,5 @@
 /**
- * Identidad simulada (el enunciado no pide un proveedor real).
+ * Identidad simulada: el alcance no incluye un proveedor de identidad real.
  *
  * Cada usuario tiene un token opaco. El cliente solo envía el token: la filial y el rol los
  * resuelve el servidor. Así nadie puede "declararse" de otra filial cambiando un campo, que es
