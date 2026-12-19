@@ -1,0 +1,49 @@
+name: CI
+
+# Cuándo corre: en cada pull request hacia main y en cada push a main (después del merge).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Si llegan commits nuevos a la misma rama, cancela la ejecución anterior que quedó obsoleta.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Mínimo privilegio: el pipeline solo necesita leer el código.
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API · typecheck, lint y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node (versión de .nvmrc) con caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Instalar dependencias exactas del lockfile
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas
+        run: npm test
