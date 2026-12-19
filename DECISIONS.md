@@ -43,8 +43,22 @@ El proceso es una **tabla de datos en código** (`workflow-definition.ts`): esta
 - Guardar exige que la solicitud exista en esa filial con la versión esperada (`ConditionExpression`): una filial no puede crear ni modificar ítems en la partición de otra.
 - Una misma batería de pruebas de contrato corre contra el adaptador en memoria y contra DynamoDB Local (también en CI) y cubre lectura, listado, cursor y escritura entre filiales.
 
-_Pendiente: capa HTTP (identidad simulada y respuesta 404 que no revela existencia)._
+- **Identidad simulada con tokens opacos** (`Authorization: Bearer demo-filial-a`): el servidor resuelve usuario, filial y rol a partir del token; nada de eso viene del cliente, y un `tenantId` en el cuerpo se descarta. En AWS se reemplaza por un autorizador de Cognito (JWT) que entrega los mismos datos.
+- Una solicitud ajena, una inexistente y un id mal formado responden **el mismo 404 con el mismo cuerpo**: no se puede saber si existe en otra filial. Lo demuestran pruebas HTTP con supertest.
+- **Descartado: 403 para solicitudes ajenas.** Confirmaría que el id existe.
+- **Descartado: filial en la URL o en un header libre** (`/tenants/{id}/requests`): cualquiera la cambia; habría que validarla contra la identidad en cada ruta.
+
+## Configuración y secretos
+
+La solución no maneja secretos; se separa la configuración (endpoint, tabla, puerto) de las credenciales.
+
+- **`api/.env.example` se versiona; `api/.env` no** (`.gitignore`). La plantilla documenta las variables sin valores sensibles; cada quien la copia como `.env` para `npm run dev`. Ningún archivo de entorno real entra al repositorio, así que un secreto agregado por error en el futuro tampoco se publicaría.
+- **Docker Compose y CI declaran sus variables en el propio YAML**: son valores no secretos y así la solución se levanta con un solo comando, sin copiar archivos.
+- **En AWS no hay llaves en archivos ni variables**: la Lambda recibe `TABLE_NAME` desde el stack de CDK y sus credenciales vienen del rol IAM con permisos mínimos. Un secreto real iría en Secrets Manager o SSM Parameter Store.
+- **Validación al arrancar** (`config.ts` con zod): si falta o es inválida una variable, la API no arranca y lista todos los problemas. Fuera de AWS exige `DYNAMODB_ENDPOINT`, para no conectarse sin avisar a DynamoDB real.
 
 ## Mejoras identificadas y no construidas
+
+- **Analistas que atienden varias filiales.** En la simulación cada analista pertenece a una filial. Un centro de servicios real necesita analistas con varias filiales asignadas: el actor llevaría la lista y cada consulta indicaría explícitamente la filial, validada contra esa lista.
 
 - **Validación de entrada con tabla de reglas.** Hoy `createRequest` usa guard clauses: explícitas y simples, pero reportan un error a la vez. Una lista de reglas `[condición, mensaje]` (estilo FluentValidation) devolvería todos los errores juntos; además, la validación de forma (tipos, longitudes, categoría) podría vivir solo en el borde HTTP con zod, dejando en el dominio únicamente las reglas de negocio.

@@ -4,7 +4,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 export interface DynamoConfig {
   readonly region: string;
   /** Solo en local (DynamoDB Local). En AWS se omite y el SDK usa el endpoint real. */
-  readonly endpoint?: string | undefined;
+  readonly endpoint?: string;
 }
 
 /**
@@ -20,12 +20,4 @@ export function createDocumentClient({ region, endpoint }: DynamoConfig): Dynamo
   return DynamoDBDocumentClient.from(client, {
     marshallOptions: { removeUndefinedValues: true },
   });
-}
-
-export function dynamoConfigFromEnv(): DynamoConfig & { readonly tableName: string } {
-  return {
-    region: process.env.AWS_REGION ?? 'us-east-1',
-    endpoint: process.env.DYNAMODB_ENDPOINT,
-    tableName: process.env.TABLE_NAME ?? 'service-requests',
-  };
 }
