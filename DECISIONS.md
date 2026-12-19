@@ -56,6 +56,7 @@ La solución no maneja secretos; se separa la configuración (endpoint, tabla, p
 
 - **`api/.env.example` se versiona; `api/.env` no** (`.gitignore`). La plantilla documenta las variables sin valores sensibles; cada quien la copia como `.env` para `npm run dev`. Ningún archivo de entorno real entra al repositorio, así que un secreto agregado por error en el futuro tampoco se publicaría.
 - **Docker Compose y CI declaran sus variables en el propio YAML**: son valores no secretos y así la solución se levanta con un solo comando, sin copiar archivos.
+- **DynamoDB Local en memoria dentro de Docker Compose**: carga las 50.000 solicitudes en ~20 s, frente a ~4 min cuando guarda en disco. Como el seed es determinista, cada arranque deja los mismos datos. Se pierde lo creado al bajar los contenedores, algo aceptable en una demo.
 - **En AWS no hay llaves en archivos ni variables**: la Lambda recibe `TABLE_NAME` desde el stack de CDK y sus credenciales vienen del rol IAM con permisos mínimos. Un secreto real iría en Secrets Manager o SSM Parameter Store.
 - **Validación al arrancar** (`config.ts` con zod): si falta o es inválida una variable, la API no arranca y lista todos los problemas. Fuera de AWS exige `DYNAMODB_ENDPOINT`, para no conectarse sin avisar a DynamoDB real.
 
