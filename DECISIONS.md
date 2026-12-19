@@ -72,6 +72,8 @@ La solución no maneja secretos; se separa la configuración (endpoint, tabla, p
 
 ## Mejoras identificadas y no construidas
 
+- **Actualizar a Angular 22.** El CI audita las dependencias de producción de los tres proyectos (0 vulnerabilidades) y falla ante una alta o crítica. Las alertas restantes son de herramientas de desarrollo de la web: el servidor de Vite, que solo es explotable si se expone a la red (`ng serve` escucha en localhost y la imagen de producción sirve archivos estáticos con Nginx), y Karma. Su corrección llega con Angular 22, y la solución está fijada en Angular 20.
+
 - **Analistas que atienden varias filiales.** En la simulación cada analista pertenece a una filial. Un centro de servicios real necesita analistas con varias filiales asignadas: el actor llevaría la lista y cada consulta indicaría explícitamente la filial, validada contra esa lista.
 
 - **Validación de entrada con tabla de reglas.** Hoy `createRequest` usa guard clauses: explícitas y simples, pero reportan un error a la vez. Una lista de reglas `[condición, mensaje]` (estilo FluentValidation) devolvería todos los errores juntos; además, la validación de forma (tipos, longitudes, categoría) podría vivir solo en el borde HTTP con zod, dejando en el dominio únicamente las reglas de negocio.
