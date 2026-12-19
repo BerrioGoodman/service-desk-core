@@ -66,3 +66,35 @@ jobs:
 
       - name: Pruebas (incluye contrato contra DynamoDB Local)
         run: npm test
+
+  # Corre en paralelo con el job de la API: son proyectos independientes.
+  web:
+    name: Web · lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node (versión de .nvmrc) con caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependencias exactas del lockfile
+        run: npm ci
+
+      - name: Lint (incluye reglas de accesibilidad de plantillas)
+        run: npm run lint
+
+      - name: Pruebas en Chrome headless (el runner de Ubuntu ya trae Chrome)
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+      - name: Build de producción
+        run: npm run build
