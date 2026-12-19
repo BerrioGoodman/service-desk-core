@@ -1,0 +1,193 @@
+/* Estilos globales: variables de diseño y componentes visuales compartidos (botones, tabla, avisos). */
+:root {
+  --brand: #1f4e79;
+  --text: #1d2733;
+  --muted: #5b6876;
+  --border: #d8dee6;
+  --surface: #fff;
+  --background: #f4f6f9;
+  --radius: 8px;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --registrada: #5b6876;
+  --en-atencion: #b26a00;
+  --resuelta: #1f6fb2;
+  --cerrada: #2e7d32;
+  --error: #b3261e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+.container {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.num {
+  text-align: right;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Formularios */
+.field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+select,
+input {
+  font: inherit;
+  color: var(--text);
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* Botones */
+.button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--brand);
+}
+
+.link {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Tabla */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .num {
+    text-align: right;
+  }
+}
+
+/* Estado de una solicitud */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.badge--REGISTRADA {
+  background: var(--registrada);
+}
+
+.badge--EN_ATENCION {
+  background: var(--en-atencion);
+}
+
+.badge--RESUELTA {
+  background: var(--resuelta);
+}
+
+.badge--CERRADA {
+  background: var(--cerrada);
+}
+
+/* Avisos: carga, vacío, error */
+.notice {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.notice--warning {
+  border-style: solid;
+  border-color: var(--en-atencion);
+  color: var(--text);
+}
+
+.notice--error {
+  border-style: solid;
+  border-color: var(--error);
+  color: var(--text);
+}

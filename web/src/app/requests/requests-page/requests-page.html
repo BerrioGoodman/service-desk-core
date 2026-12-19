@@ -1,0 +1,127 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Mis solicitudes</h1>
+    <p class="muted">Consulta en qué va cada solicitud de tu filial, sin escribirle al equipo.</p>
+  </header>
+
+  <div class="toolbar">
+    <label class="field">
+      <span>Estado</span>
+      <select
+        [value]="statusFilter()"
+        (change)="onStatusChange($any($event.target).value)"
+        data-testid="status-filter"
+      >
+        <option value="">Todos</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabel[status] }}</option>
+        }
+      </select>
+    </label>
+
+    <form class="search" (submit)="search($event)" role="search">
+      <label class="field">
+        <span>Buscar por número de solicitud</span>
+        <input
+          type="search"
+          placeholder="Ej. 01KCDQ5Z8M7X2N4P6R8T0V2W4Y"
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value)"
+          data-testid="search-input"
+        />
+      </label>
+      <button type="submit" class="button">Buscar</button>
+    </form>
+  </div>
+
+  <!-- Detalle: se abre al buscar por número o al elegir una fila -->
+  <div aria-live="polite">
+    @switch (detailState()) {
+      @case ('loading') {
+        <p class="notice">Buscando la solicitud…</p>
+      }
+      @case ('not-found') {
+        <p class="notice notice--warning" data-testid="not-found">
+          No encontramos una solicitud con ese número en tu filial. Revisa el número e inténtalo de nuevo.
+          <button type="button" class="button button--ghost" (click)="closeDetail()">Cerrar</button>
+        </p>
+      }
+      @case ('error') {
+        <p class="notice notice--error">
+          No pudimos consultar la solicitud. {{ detailError() }}
+          <button type="button" class="button button--ghost" (click)="closeDetail()">Cerrar</button>
+        </p>
+      }
+      @case ('ready') {
+        @if (detail(); as request) {
+          <app-request-detail [request]="request" (closed)="closeDetail()" />
+        }
+      }
+    }
+  </div>
+
+  <!-- Listado -->
+  <div aria-live="polite">
+    @switch (listState()) {
+      @case ('loading') {
+        <p class="notice" data-testid="loading">Cargando tus solicitudes…</p>
+      }
+      @case ('error') {
+        <div class="notice notice--error" role="alert" data-testid="list-error">
+          <p><strong>No pudimos cargar tus solicitudes.</strong> {{ listError() }}</p>
+          <button type="button" class="button" (click)="reload()">Reintentar</button>
+        </div>
+      }
+      @case ('ready') {
+        @if (items().length === 0) {
+          <div class="notice" data-testid="empty">
+            @if (statusFilter(); as status) {
+              <p>No tienes solicitudes en estado <strong>{{ statusLabel[status] }}</strong>.</p>
+            } @else {
+              <p>Tu filial todavía no tiene solicitudes registradas.</p>
+            }
+          </div>
+        } @else {
+          <table class="table">
+            <caption class="visually-hidden">Solicitudes de tu filial, más recientes primero</caption>
+            <thead>
+              <tr>
+                <th scope="col">Número</th>
+                <th scope="col">Solicitud</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="num">Monto</th>
+                <th scope="col">Actualizada</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (request of items(); track request.id) {
+                <tr data-testid="request-row">
+                  <td class="mono">{{ request.id }}</td>
+                  <td>
+                    <button type="button" class="link" (click)="openDetail(request.id)">{{ request.title }}</button>
+                  </td>
+                  <td>{{ categoryLabel[request.category] }}</td>
+                  <td>
+                    <span class="badge badge--{{ request.status }}">{{ statusLabel[request.status] }}</span>
+                  </td>
+                  <td class="num">{{ request.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+                  <td>{{ request.updatedAt | date: 'mediumDate' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <footer class="list-footer">
+            <span class="muted">Mostrando {{ items().length }} solicitudes</span>
+            @if (nextCursor()) {
+              <button type="button" class="button" (click)="loadMore()" [disabled]="loadingMore()">
+                {{ loadingMore() ? 'Cargando…' : 'Cargar más' }}
+              </button>
+            }
+          </footer>
+        }
+      }
+    }
+  </div>
+</div>

@@ -24,6 +24,8 @@ El id es un ULID (ordenable por fecha), así que el orden de `SK` es el orden de
 - Paginación por cursor (`LastEvaluatedKey` en base64url), no por offset: la página 100 cuesta lo mismo que la primera.
 - El cursor viene del cliente y no se confía en él: debe apuntar a la partición que se consulta, o se rechaza.
 - Datos de volumen: `npm run db:seed` carga 50.000 solicitudes en una filial con `BatchWriteItem`, generadas con el propio dominio (historial válido) y con semilla fija (mismos ids en cada carga). `npm run db:benchmark` mide las consultas.
+- Pantalla en Angular 20 (standalone, signals, sin zone.js): listado con estado actual, filtro por estado, búsqueda por número, detalle con historial y "cargar más" por cursor. Indica por separado carga, lista vacía (con o sin filtro), error con reintento y número no encontrado.
+- **Descartado: paginación numerada con total.** Exige contar las 50.000 solicitudes en cada consulta; "cargar más" con cursor mantiene el costo constante.
 - **Descartado: `Scan` con filtro.** Lee la tabla completa en cada consulta; el tiempo crece con todas las filiales.
 - **Descartado: paginación por offset.** DynamoDB no la soporta; simularla obliga a leer y descartar los ítems anteriores.
 

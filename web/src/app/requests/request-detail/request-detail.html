@@ -1,0 +1,56 @@
+@let r = request();
+<section class="detail" aria-labelledby="detail-title">
+  <header class="detail__header">
+    <div>
+      <p class="detail__id">Solicitud {{ r.id }}</p>
+      <h2 id="detail-title">{{ r.title }}</h2>
+    </div>
+    <button type="button" class="button button--ghost" (click)="closed.emit()" aria-label="Cerrar detalle">
+      Cerrar
+    </button>
+  </header>
+
+  <div class="detail__status">
+    <span class="badge badge--{{ r.status }}">{{ statusLabel[r.status] }}</span>
+    <p>{{ statusHint[r.status] }}</p>
+  </div>
+
+  <dl class="detail__facts">
+    <div>
+      <dt>Categoría</dt>
+      <dd>{{ categoryLabel[r.category] }}</dd>
+    </div>
+    @if (r.amount !== undefined) {
+      <div>
+        <dt>Monto</dt>
+        <dd>{{ r.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+      </div>
+    }
+    <div>
+      <dt>Registrada</dt>
+      <dd>{{ r.createdAt | date: 'medium' }}</dd>
+    </div>
+    <div>
+      <dt>Última actualización</dt>
+      <dd>{{ r.updatedAt | date: 'medium' }}</dd>
+    </div>
+  </dl>
+
+  @if (r.description) {
+    <p class="detail__description">{{ r.description }}</p>
+  }
+
+  <h3>Historial</h3>
+  <ol class="timeline">
+    <li>
+      <strong>Solicitud registrada</strong>
+      <span>{{ r.createdAt | date: 'medium' }} · {{ r.createdBy }}</span>
+    </li>
+    @for (change of r.history; track $index) {
+      <li>
+        <strong>{{ actionLabel[change.action] }}</strong>
+        <span>{{ change.at | date: 'medium' }} · {{ change.by }}</span>
+      </li>
+    }
+  </ol>
+</section>
