@@ -50,6 +50,9 @@ jobs:
       - name: Instalar dependencias exactas del lockfile
         run: npm ci
 
+      - name: Auditar dependencias de producción (falla con vulnerabilidades altas o críticas)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Verificar tipos
         run: npm run typecheck
 
@@ -89,6 +92,11 @@ jobs:
 
       - name: Instalar dependencias exactas del lockfile
         run: npm ci
+
+      # Solo producción: lo que llega al navegador. Las alertas de desarrollo (servidor de Vite,
+      # Karma) se corrigen con Angular 22 y la solución está fijada en Angular 20; ver DECISIONS.md.
+      - name: Auditar dependencias de producción (falla con vulnerabilidades altas o críticas)
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Lint (incluye reglas de accesibilidad de plantillas)
         run: npm run lint
@@ -139,6 +147,9 @@ jobs:
       - name: Instalar dependencias exactas del lockfile
         run: npm ci
 
+      - name: Auditar dependencias de producción (falla con vulnerabilidades altas o críticas)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Verificar tipos
         run: npm run typecheck
 
@@ -150,6 +161,16 @@ jobs:
 
       - name: Sintetizar (genera la plantilla y empaqueta la Lambda, sin desplegar)
         run: npm run synth -- --no-notices
+
+      # La plantilla queda descargable desde el resumen del run: se puede revisar qué se
+      # desplegaría sin instalar nada.
+      - name: Publicar la plantilla de CloudFormation
+        uses: actions/upload-artifact@v7
+        with:
+          name: cloudformation-template
+          path: infra/cdk.out/ServiceDesk.template.json
+          if-no-files-found: error
+          retention-days: 14
 
   # Comprueba lo que promete el README: un solo comando levanta todo el sistema.
   # Construye las imágenes, espera a que cada servicio esté sano y prueba a través de Nginx,

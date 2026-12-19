@@ -1,5 +1,7 @@
 # Mesa de Solicitudes
 
+[![CI](https://github.com/BerrioGoodman/service-desk-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BerrioGoodman/service-desk-core/actions/workflows/ci.yml)
+
 Aplicación multi-tenant para que las filiales registren solicitudes al centro de servicios compartidos y consulten en todo momento en qué estado van.
 
 > En construcción. Este README se completa al final con instrucciones de desarrollo, pruebas y alcance.
