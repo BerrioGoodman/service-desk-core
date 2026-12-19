@@ -98,3 +98,47 @@ jobs:
 
       - name: Build de producción
         run: npm run build
+
+  # Comprueba lo que promete el README: un solo comando levanta todo el sistema.
+  # Construye las imágenes, espera a que cada servicio esté sano y prueba a través de Nginx,
+  # igual que lo haría un navegador.
+  compose:
+    name: Docker Compose · arranque completo y prueba de humo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Levantar todo con un comando (espera a que cada servicio esté sano)
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: Prueba de humo a través de Nginx
+        run: |
+          set -euo pipefail
+          base=http://localhost:4200
+
+          # La web carga y las rutas de Angular caen en index.html.
+          curl -fsS "$base/" | grep -q "<title>Mesa de Solicitudes</title>"
+          curl -fsS "$base/ruta/inexistente" | grep -q "<app-root>"
+
+          # La filial A ve sus solicitudes (datos de prueba cargados por el seed).
+          id=$(curl -fsS -H "Authorization: Bearer demo-filial-a" "$base/api/requests?limit=1" | jq -er '.items[0].id')
+
+          # La filial B no la ve, ni siquiera conociendo el id.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer demo-filial-b" "$base/api/requests/$id")
+          test "$status" = "404"
+
+          # Sin token no hay acceso.
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/requests")
+          test "$status" = "401"
+          echo "Prueba de humo correcta."
+
+      - name: Logs de los contenedores (solo si algo falló)
+        if: failure()
+        run: docker compose logs
+
+      - name: Bajar los contenedores
+        if: always()
+        run: docker compose down
