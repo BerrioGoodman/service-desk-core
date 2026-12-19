@@ -99,6 +99,58 @@ jobs:
       - name: Build de producción
         run: npm run build
 
+  # Valida la infraestructura sin desplegar: no usa credenciales de AWS.
+  infra:
+    name: Infra · typecheck, lint, pruebas y cdk synth
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      CDK_DISABLE_CLI_TELEMETRY: "true"
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node (versión de .nvmrc) con caché de npm
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+            infra/package-lock.json
+
+      # El stack empaqueta el código de la API en la Lambda y sube el build de la web a S3:
+      # los dos tienen que estar listos antes de sintetizar.
+      - name: Instalar dependencias de la API (las empaqueta la Lambda)
+        working-directory: api
+        run: npm ci
+
+      - name: Build de producción de la web (lo sube el stack a S3)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Instalar dependencias exactas del lockfile
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas del stack (plantilla de CloudFormation)
+        run: npm test
+
+      - name: Sintetizar (genera la plantilla y empaqueta la Lambda, sin desplegar)
+        run: npm run synth -- --no-notices
+
   # Comprueba lo que promete el README: un solo comando levanta todo el sistema.
   # Construye las imágenes, espera a que cada servicio esté sano y prueba a través de Nginx,
   # igual que lo haría un navegador.
