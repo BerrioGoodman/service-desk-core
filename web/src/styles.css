@@ -1,0 +1,21 @@
+/*
+ * Estilos globales. La interfaz se arma con utilidades de Tailwind en las plantillas;
+ * aquí solo va la configuración del tema y lo que aplica a toda la página.
+ */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -43,7 +43,7 @@ La identidad es simulada. Cada usuario tiene un token, y el servidor resuelve a 
 | Luis | `demo-analista-a` | Analista | A |
 | Marta | `demo-analista-b` | Analista | B |
 
-En la web se elige el usuario en el selector. En la API se envía el token como `Authorization: Bearer <token>`.
+En la web se elige el usuario en el selector "Usuario de prueba" del menú lateral. En la API se envía el token como `Authorization: Bearer <token>`.
 
 ## Datos de prueba
 
@@ -121,7 +121,7 @@ npm start                                           # web en http://localhost:42
 | Proyecto | Comando | Qué cubre |
 | --- | --- | --- |
 | `api/` | `npm test` | 105 pruebas: reglas del proceso, casos de uso, API HTTP (incluido el aislamiento), adaptador Lambda, configuración y contrato del repositorio |
-| `web/` | `npm test -- --watch=false --browsers=ChromeHeadless` | 14 pruebas: listado, filtro, búsqueda, estados vacío y de error, cambio de usuario e interceptor |
+| `web/` | `npm test -- --watch=false --browsers=ChromeHeadless` | 16 pruebas: listado, filtro por estado desde la URL, búsqueda, estados vacío y de error, cambio de usuario e interceptor |
 | `infra/` | `npm test` | 13 pruebas sobre la plantilla de CloudFormation: mínimo privilegio, protección de datos y tabla idéntica a la de la API |
 
 Las pruebas de contrato del repositorio corren contra el adaptador en memoria y, si `DYNAMODB_ENDPOINT` está definido, también contra DynamoDB Local. Cada proyecto tiene además `npm run lint` y, en `api/` e `infra/`, `npm run typecheck`.

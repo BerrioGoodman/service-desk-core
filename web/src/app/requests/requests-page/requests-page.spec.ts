@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting, type TestRequest } fro
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { authInterceptor } from '../../core/auth.interceptor';
 import { Session } from '../../core/session';
 import type { RequestDetail, RequestPage, RequestSummary } from '../request.model';
@@ -41,6 +42,7 @@ describe('RequestsPage', () => {
         provideZonelessChangeDetection(),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: LOCALE_ID, useValue: 'es-CO' },
       ],
     });
@@ -64,10 +66,10 @@ describe('RequestsPage', () => {
     return el.querySelector(`[data-testid="${testId}"]`);
   }
 
-  function select(testId: string, value: string): void {
-    const element = query(testId) as HTMLSelectElement;
-    element.value = value;
-    element.dispatchEvent(new Event('change'));
+  /** Simula que el router entrega ?estado= en la URL (withComponentInputBinding). */
+  function navigateWithStatus(value: string): void {
+    fixture.componentRef.setInput('estado', value);
+    render();
   }
 
   function searchFor(id: string): void {
@@ -103,17 +105,33 @@ describe('RequestsPage', () => {
     expect(query('empty')?.textContent).toContain('todavía no tiene solicitudes');
   });
 
-  it('filtra por estado y explica cuando no hay resultados en ese estado', () => {
+  it('filtra por el estado de la URL y explica cuando no hay resultados en ese estado', () => {
     expectList().flush(page([summary()]));
     render();
 
-    select('status-filter', 'CERRADA');
+    navigateWithStatus('CERRADA');
     const req = expectList();
     expect(req.request.params.get('status')).toBe('CERRADA');
     req.flush(page([]));
     render();
 
     expect(query('empty')?.textContent).toContain('No tienes solicitudes en estado Cerrada');
+    expect(query('status-card')?.getAttribute('href')).toBe('/?estado=REGISTRADA');
+    expect(el.querySelector('[data-testid="status-card"][aria-current="true"]')?.textContent).toContain('Cerrada');
+  });
+
+  it('ignora un estado desconocido en la URL y muestra todas las solicitudes', () => {
+    expectList().flush(page([]));
+    navigateWithStatus('CERRADA');
+    expectList().flush(page([]));
+
+    navigateWithStatus('INVENTADO');
+    const req = expectList();
+    expect(req.request.params.has('status')).toBeFalse();
+    req.flush(page([summary()]));
+    render();
+
+    expect(el.querySelectorAll('[data-testid="request-row"]')).toHaveSize(1);
   });
 
   it('indica con claridad cuando la consulta falla y permite reintentar', () => {
