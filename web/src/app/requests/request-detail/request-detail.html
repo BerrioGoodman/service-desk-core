@@ -1,56 +1,86 @@
 @let r = request();
-<section class="detail" aria-labelledby="detail-title">
-  <header class="detail__header">
-    <div>
-      <p class="detail__id">Solicitud {{ r.id }}</p>
-      <h2 id="detail-title">{{ r.title }}</h2>
-    </div>
-    <button type="button" class="button button--ghost" (click)="closed.emit()" aria-label="Cerrar detalle">
-      Cerrar
-    </button>
-  </header>
-
-  <div class="detail__status">
-    <span class="badge badge--{{ r.status }}">{{ statusLabel[r.status] }}</span>
-    <p>{{ statusHint[r.status] }}</p>
-  </div>
-
-  <dl class="detail__facts">
-    <div>
-      <dt>Categoría</dt>
-      <dd>{{ categoryLabel[r.category] }}</dd>
-    </div>
-    @if (r.amount !== undefined) {
-      <div>
-        <dt>Monto</dt>
-        <dd>{{ r.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+<!-- Panel lateral: Escape o un clic fuera del panel lo cierran. -->
+<dialog
+  #dialog
+  closedby="any"
+  aria-labelledby="detail-title"
+  (close)="closed.emit()"
+  class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-lg bg-white p-0 shadow-2xl transition-transform duration-200 backdrop:bg-slate-900/40 motion-reduce:transition-none sm:rounded-l-3xl starting:translate-x-full"
+>
+  <div class="flex h-full flex-col">
+    <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ category().tone }}">
+          <app-icon [name]="category().icon" class="size-6" />
+        </span>
+        <div class="min-w-0">
+          <p class="font-mono text-xs break-all text-slate-500">Solicitud {{ r.id }}</p>
+          <h2 id="detail-title" class="mt-0.5 text-xl font-bold text-slate-900">{{ r.title }}</h2>
+        </div>
       </div>
-    }
-    <div>
-      <dt>Registrada</dt>
-      <dd>{{ r.createdAt | date: 'medium' }}</dd>
-    </div>
-    <div>
-      <dt>Última actualización</dt>
-      <dd>{{ r.updatedAt | date: 'medium' }}</dd>
-    </div>
-  </dl>
+      <button
+        type="button"
+        class="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
+        aria-label="Cerrar detalle"
+        (click)="dialog.close()"
+      >
+        <app-icon name="close" class="size-5" />
+      </button>
+    </header>
 
-  @if (r.description) {
-    <p class="detail__description">{{ r.description }}</p>
-  }
+    <div class="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+      <div class="rounded-2xl bg-slate-50 p-4">
+        <app-status-badge [status]="r.status" />
+        <p class="mt-2 text-sm text-slate-700">{{ hint() }}</p>
+      </div>
 
-  <h3>Historial</h3>
-  <ol class="timeline">
-    <li>
-      <strong>Solicitud registrada</strong>
-      <span>{{ r.createdAt | date: 'medium' }} · {{ r.createdBy }}</span>
-    </li>
-    @for (change of r.history; track $index) {
-      <li>
-        <strong>{{ actionLabel[change.action] }}</strong>
-        <span>{{ change.at | date: 'medium' }} · {{ change.by }}</span>
-      </li>
-    }
-  </ol>
-</section>
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <dt class="text-xs text-slate-500">Categoría</dt>
+          <dd class="mt-0.5 font-medium">{{ categoryLabel[r.category] }}</dd>
+        </div>
+        @if (r.amount !== undefined) {
+          <div>
+            <dt class="text-xs text-slate-500">Monto</dt>
+            <dd class="mt-0.5 font-medium tabular-nums">{{ r.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+        }
+        <div>
+          <dt class="text-xs text-slate-500">Registrada</dt>
+          <dd class="mt-0.5 font-medium">{{ r.createdAt | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-slate-500">Última actualización</dt>
+          <dd class="mt-0.5 font-medium">{{ r.updatedAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
+
+      @if (r.description) {
+        <section>
+          <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Descripción</h3>
+          <p class="mt-2 text-sm whitespace-pre-line text-slate-700">{{ r.description }}</p>
+        </section>
+      }
+
+      <section>
+        <h3 class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Historial</h3>
+        <ol class="mt-3 space-y-4 border-l-2 border-slate-100 pl-5">
+          <li class="relative">
+            <span class="absolute top-1.5 -left-6.5 size-2.5 rounded-full bg-slate-400 ring-4 ring-white"></span>
+            <p class="text-sm font-semibold">Solicitud registrada</p>
+            <p class="text-xs text-slate-500">{{ r.createdAt | date: 'medium' }} · {{ r.createdBy }}</p>
+          </li>
+          @for (change of r.history; track $index) {
+            <li class="relative">
+              <span
+                class="absolute top-1.5 -left-6.5 size-2.5 rounded-full ring-4 ring-white {{ $last ? tone().dot : 'bg-blue-500' }}"
+              ></span>
+              <p class="text-sm font-semibold">{{ actionLabel[change.action] }}</p>
+              <p class="text-xs text-slate-500">{{ change.at | date: 'medium' }} · {{ change.by }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+</dialog>

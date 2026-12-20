@@ -17,7 +17,7 @@ El id es un ULID (ordenado por fecha de creación). Cada ítem guarda `version` 
 
 - Toda lectura es `GetItem` o `Query` dentro de la partición de la filial; el filtro por estado usa GSI1. El costo depende de la página, no de las 50.000 solicitudes.
 - La paginación usa un cursor, y el servidor verifica que pertenezca a la filial.
-- La pantalla en Angular ofrece filtro por estado, búsqueda por número e historial, y muestra estados de vacío y de error con reintento.
+- La pantalla en Angular (Tailwind, sin librería de componentes) ofrece filtro por estado, búsqueda por número e historial, y muestra estados de vacío y de error con reintento. El filtro vive en la URL (`?estado=`): se puede recargar, compartir y volver atrás.
 - **Descartado: `Scan` con filtro, o paginación con total.** Los dos leen todas las solicitudes.
 
 ## Problema 2: el proceso se respeta

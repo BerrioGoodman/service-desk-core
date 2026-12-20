@@ -1,22 +1,31 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { describeError } from '../../core/api-error';
 import { Session } from '../../core/session';
+import { Icon } from '../../ui/icon';
 import { RequestDetail } from '../request-detail/request-detail';
 import {
   CATEGORY_LABEL,
   REQUEST_STATUSES,
+  STATUS_HINT,
   STATUS_LABEL,
   type RequestDetail as Detail,
   type RequestStatus,
   type RequestSummary,
 } from '../request.model';
+import { CATEGORY_VISUAL, STATUS_ICON } from '../request-visuals';
 import { RequestsApi } from '../requests-api';
+import { StatusBadge } from '../status-badge';
 
 type ListState = 'loading' | 'ready' | 'error';
 type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
+
+function isStatus(value: string | undefined): value is RequestStatus {
+  return (REQUEST_STATUSES as readonly string[]).includes(value ?? '');
+}
 
 /**
  * Pantalla de seguimiento: la filial ve sus solicitudes con su estado actual, filtra por
@@ -25,9 +34,8 @@ type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
  */
 @Component({
   selector: 'app-requests-page',
-  imports: [CurrencyPipe, DatePipe, RequestDetail],
+  imports: [CurrencyPipe, DatePipe, RouterLink, Icon, RequestDetail, StatusBadge],
   templateUrl: './requests-page.html',
-  styleUrl: './requests-page.scss',
 })
 export class RequestsPage {
   private readonly api = inject(RequestsApi);
@@ -35,10 +43,19 @@ export class RequestsPage {
 
   protected readonly statuses = REQUEST_STATUSES;
   protected readonly statusLabel = STATUS_LABEL;
+  protected readonly statusHint = STATUS_HINT;
+  protected readonly statusIcon = STATUS_ICON;
   protected readonly categoryLabel = CATEGORY_LABEL;
+  protected readonly categoryVisual = CATEGORY_VISUAL;
+
+  /** Parámetro ?estado= de la URL (lo entrega el router). Un valor desconocido equivale a "todas". */
+  readonly estado = input<string>();
+  protected readonly statusFilter = computed<RequestStatus | ''>(() => {
+    const value = this.estado();
+    return isStatus(value) ? value : '';
+  });
 
   // Listado
-  protected readonly statusFilter = signal<RequestStatus | ''>('');
   protected readonly items = signal<readonly RequestSummary[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly listState = signal<ListState>('loading');
@@ -55,20 +72,18 @@ export class RequestsPage {
   private detailRequest?: Subscription;
 
   constructor() {
-    // Al cambiar de usuario (otra filial) se recarga todo. `untracked` evita que las
-    // señales que lee reload() se vuelvan dependencias de este efecto.
+    // Otra filial: se cierra el detalle abierto, que ya no le pertenece.
     effect(() => {
       this.session.user();
-      untracked(() => {
-        this.closeDetail();
-        this.reload();
-      });
+      untracked(() => this.closeDetail());
     });
-  }
-
-  protected onStatusChange(value: string): void {
-    this.statusFilter.set(value as RequestStatus | '');
-    this.reload();
+    // Otra filial u otro filtro: se recarga la lista. `untracked` evita que las señales
+    // que lee reload() se vuelvan dependencias de este efecto.
+    effect(() => {
+      this.session.user();
+      this.statusFilter();
+      untracked(() => this.reload());
+    });
   }
 
   protected reload(): void {

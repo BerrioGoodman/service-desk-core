@@ -8,14 +8,16 @@ import { Injectable, signal } from '@angular/core';
 export interface DemoUser {
   readonly token: string;
   readonly name: string;
+  /** Filial o rol, para mostrar junto al nombre. */
+  readonly detail: string;
 }
 
 export const DEMO_USERS: readonly DemoUser[] = [
-  { token: 'demo-filial-a', name: 'Ana · Filial A (50.000 solicitudes)' },
-  { token: 'demo-filial-b', name: 'Bruno · Filial B' },
-  { token: 'demo-filial-c', name: 'Carla · Filial C (sin solicitudes)' },
-  { token: 'demo-analista-a', name: 'Luis · Analista de la filial A' },
-  { token: 'demo-analista-b', name: 'Marta · Analista de la filial B' },
+  { token: 'demo-filial-a', name: 'Ana', detail: 'Filial A · 50.000 solicitudes' },
+  { token: 'demo-filial-b', name: 'Bruno', detail: 'Filial B' },
+  { token: 'demo-filial-c', name: 'Carla', detail: 'Filial C · sin solicitudes' },
+  { token: 'demo-analista-a', name: 'Luis', detail: 'Analista de la filial A' },
+  { token: 'demo-analista-b', name: 'Marta', detail: 'Analista de la filial B' },
 ];
 
 const STORAGE_KEY = 'service-desk.user';

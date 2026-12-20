@@ -1,20 +1,61 @@
-<header class="topbar">
-  <span class="topbar__brand">Mesa de Solicitudes</span>
+<div class="min-h-dvh lg:p-4">
+  <div
+    class="mx-auto flex min-h-dvh max-w-384 flex-col overflow-clip bg-white shadow-xl shadow-slate-300/50 lg:min-h-[calc(100dvh-2rem)] lg:flex-row lg:rounded-4xl"
+  >
+    <!-- Menú lateral -->
+    <aside class="flex shrink-0 flex-col lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:w-64">
+      <div class="flex h-20 items-center gap-3 px-6">
+        <span class="grid size-9 place-items-center rounded-xl bg-blue-600 text-white">
+          <app-icon name="inbox" class="size-5" />
+        </span>
+        <span class="text-lg leading-tight font-bold text-blue-700" data-testid="brand">Mesa de Solicitudes</span>
+      </div>
 
-  <label class="topbar__user">
-    <span>Usuario de prueba</span>
-    <select
-      [value]="session.user().token"
-      (change)="session.select($any($event.target).value)"
-      data-testid="user-select"
-    >
-      @for (user of session.users; track user.token) {
-        <option [value]="user.token">{{ user.name }}</option>
-      }
-    </select>
-  </label>
-</header>
+      <div class="flex flex-1 flex-col gap-6 bg-blue-600 px-4 py-6 text-white lg:rounded-tr-[2.5rem]">
+        <nav aria-label="Filtrar por estado">
+          <p class="px-3 text-[11px] font-semibold tracking-wider text-blue-200 uppercase">Mis solicitudes</p>
+          <ul class="mt-3 flex flex-wrap gap-1 lg:flex-col">
+            @for (item of nav; track item.label) {
+              <li>
+                <a
+                  routerLink="/"
+                  [queryParams]="item.status ? { estado: item.status } : {}"
+                  routerLinkActive="bg-white !text-blue-700 shadow-sm"
+                  [routerLinkActiveOptions]="exactMatch"
+                  ariaCurrentWhenActive="page"
+                  class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-blue-50 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  data-testid="nav-link"
+                >
+                  <app-icon [name]="item.icon" class="size-5" />
+                  {{ item.label }}
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
 
-<main class="container">
-  <router-outlet />
-</main>
+        <!-- Identidad simulada: el token decide la filial y el rol en la API -->
+        <div class="mt-auto rounded-2xl bg-white/10 p-4">
+          <p class="text-[11px] font-semibold tracking-wider text-blue-200 uppercase">Identidad simulada</p>
+          <label for="user-select" class="mt-3 block text-sm font-medium">Usuario de prueba</label>
+          <select
+            id="user-select"
+            class="mt-1.5 w-full rounded-lg bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            [value]="session.user().token"
+            (change)="session.select($any($event.target).value)"
+            data-testid="user-select"
+          >
+            @for (user of session.users; track user.token) {
+              <option [value]="user.token">{{ user.name }} · {{ user.detail }}</option>
+            }
+          </select>
+          <p class="mt-2 text-xs leading-snug text-blue-100">La API deduce la filial y el rol a partir del token.</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
